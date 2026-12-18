@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  fmt:
+    name: Terraform format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive -diff
+
+  validate:
+    name: Validate ${{ matrix.target.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { name: root, path: "." }
+          - { name: aws-eks module, path: modules/aws-eks }
+          - { name: standalone example, path: examples/standalone }
+          - { name: distributed example, path: examples/distributed }
+          - { name: aws-eks example, path: examples/aws-eks }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+      - name: Initialize
+        working-directory: ${{ matrix.target.path }}
+        run: terraform init -backend=false -input=false -no-color
+      - name: Validate
+        working-directory: ${{ matrix.target.path }}
+        run: terraform validate -no-color
+
+  lint:
+    name: TFLint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: v0.64.0
+          cache: true
+      - name: Initialize TFLint
+        run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Lint module and examples
+        run: |
+          set -e
+          for dir in . modules/aws-eks examples/standalone examples/distributed examples/aws-eks; do
+            echo "::group::TFLint $dir"
+            tflint --chdir="$dir" --config="$GITHUB_WORKSPACE/.tflint.hcl" --format=compact
+            echo "::endgroup::"
+          done
+
+  test:
+    name: Terraform tests
+    runs-on: ubuntu-latest
+    needs: [fmt, validate]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+      - name: Initialize
+        run: terraform init -backend=false -input=false -no-color
+      - name: Test deployment modes
+        run: terraform test -no-color
+
+  security:
+    name: Trivy config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Scan Terraform configuration
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          format: table
+          severity: HIGH,CRITICAL
+          skip-dirs: '.terraform,**/.terraform,examples/aws-eks,modules/aws-eks'
+          exit-code: "1"

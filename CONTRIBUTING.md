@@ -18,6 +18,7 @@ Use Terraform 1.11 or later. Run these commands from the repository root:
 terraform fmt -check -recursive
 terraform init -backend=false
 terraform validate
+terraform test
 tflint --init
 tflint
 ```
@@ -29,4 +30,4 @@ terraform -chdir=examples/standalone init -backend=false
 terraform -chdir=examples/standalone validate
 ```
 
-The examples are in `examples/standalone`, `examples/distributed`, and `examples/aws-eks`. Validation checks the Terraform configuration; it does not create cloud or Kubernetes resources.
+The examples are in `examples/standalone`, `examples/distributed`, and `examples/aws-eks`. Validation and the mocked module tests do not create cloud or Kubernetes resources. GitHub Actions runs format, validation, tests, and TFLint for pull requests to `main`, pushes to `main`, and version tags. It also reports high and critical Terraform security findings with Trivy; this report does not fail the workflow.

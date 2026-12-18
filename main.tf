@@ -109,14 +109,15 @@ module "aws_infrastructure" {
   count  = var.create_aws_infrastructure ? 1 : 0
   source = "./modules/aws-eks"
 
-  name                    = var.aws_config.name
-  kubernetes_version      = var.aws_config.kubernetes_version
-  vpc_cidr                = var.aws_config.vpc_cidr
-  availability_zone_count = var.aws_config.availability_zone_count
-  node                    = var.aws_config.node
-  s3_bucket_name          = var.aws_config.s3_bucket_name
-  namespace               = var.namespace
-  service_account_name    = var.release_name
+  name                         = var.aws_config.name
+  kubernetes_version           = var.aws_config.kubernetes_version
+  vpc_cidr                     = var.aws_config.vpc_cidr
+  availability_zone_count      = var.aws_config.availability_zone_count
+  endpoint_public_access_cidrs = var.aws_config.endpoint_public_access_cidrs
+  node                         = var.aws_config.node
+  s3_bucket_name               = var.aws_config.s3_bucket_name
+  namespace                    = var.namespace
+  service_account_name         = var.release_name
 }
 
 resource "kubernetes_storage_class_v1" "gp3" {

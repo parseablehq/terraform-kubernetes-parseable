@@ -37,6 +37,17 @@ variable "availability_zone_count" {
   }
 }
 
+variable "endpoint_public_access_cidrs" {
+  description = "Public IP CIDR ranges allowed to reach the EKS Kubernetes API."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+
+  validation {
+    condition     = length(var.endpoint_public_access_cidrs) > 0 && alltrue([for cidr in var.endpoint_public_access_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "endpoint_public_access_cidrs must contain at least one valid CIDR range."
+  }
+}
+
 variable "node" {
   description = "Managed worker node size, initial count, and root disk size in GiB."
   type = object({

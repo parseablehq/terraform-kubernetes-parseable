@@ -25,10 +25,11 @@ variable "create_aws_infrastructure" {
 variable "aws_config" {
   description = "AWS settings used only when create_aws_infrastructure is true. Configure the AWS provider's region in the calling configuration."
   type = object({
-    name                    = optional(string, "parseable-eks")
-    kubernetes_version      = optional(string, "1.36")
-    vpc_cidr                = optional(string, "10.44.0.0/16")
-    availability_zone_count = optional(number, 2)
+    name                         = optional(string, "parseable-eks")
+    kubernetes_version           = optional(string, "1.36")
+    vpc_cidr                     = optional(string, "10.44.0.0/16")
+    availability_zone_count      = optional(number, 2)
+    endpoint_public_access_cidrs = optional(list(string), ["0.0.0.0/0"])
     node = optional(object({
       instance_type = optional(string, "m7i.large")
       count         = optional(number, 2)

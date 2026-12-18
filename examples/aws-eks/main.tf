@@ -19,7 +19,8 @@ module "parseable" {
 
   create_aws_infrastructure = true
   aws_config = {
-    name = "parseable-eks"
+    name                         = "parseable-eks"
+    endpoint_public_access_cidrs = var.eks_api_access_cidrs
 
     # Set these for your expected workload.
     node = {

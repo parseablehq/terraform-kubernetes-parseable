@@ -1,4 +1,4 @@
-# Parseable Terraform
+# Terraform Kubernetes - Parseable
 
 Terraform module for deploying Parseable on Kubernetes with the official Helm chart. The module can use an existing cluster or create EKS, S3, and IAM.
 
@@ -140,9 +140,10 @@ module "parseable" {
   source                    = "../.."
   create_aws_infrastructure = true
   aws_config = {
-    name           = "parseable-eks"
-    node           = { instance_type = "t3.medium", count = 2, disk_size = 30 }
-    s3_bucket_name = "parseable-eks-bucket"
+    name                         = "parseable-eks"
+    endpoint_public_access_cidrs = var.eks_api_access_cidrs
+    node                         = { instance_type = "t3.medium", count = 2, disk_size = 30 }
+    s3_bucket_name               = "parseable-eks-bucket"
   }
 
   deployment_mode = "distributed"
@@ -160,14 +161,16 @@ module "parseable" {
 The example uses two `t3.medium` nodes, two ingestors, one querier, and one Prism. It creates a gp3 StorageClass for the pod volumes. Set a globally unique S3 bucket name in `main.tf`. Fill in `terraform.tfvars` with:
 
 ```hcl
-aws_region         = "REPLACE_REGION"
-parseable_username = "admin"
-parseable_password = "REPLACE_WITH_A_STRONG_PASSWORD"
-cluster_secret     = "REPLACE_WITH_A_STABLE_CLUSTER_SECRET"
+aws_region           = "REPLACE_REGION"
+eks_api_access_cidrs = ["REPLACE_WITH_YOUR_PUBLIC_IP/32"]
+parseable_username   = "admin"
+parseable_password   = "REPLACE_WITH_A_STRONG_PASSWORD"
+cluster_secret       = "REPLACE_WITH_A_STABLE_CLUSTER_SECRET"
 ```
 
 ```bash
 cp terraform.tfvars.example terraform.tfvars
+# Find your public IP with: curl -s https://checkip.amazonaws.com
 # Set a strong password and a stable cluster secret. Generate one with: openssl rand -hex 8
 terraform init
 terraform apply -target='module.parseable.module.aws_infrastructure'

@@ -37,6 +37,3 @@ kubeconfig.*
 *.swp
 *.swo
 *~
-
-/modules/aws-ec2/
-/examples/aws-ec2/
