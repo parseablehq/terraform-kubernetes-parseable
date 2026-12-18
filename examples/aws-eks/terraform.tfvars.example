@@ -1,0 +1,7 @@
+aws_region = "ap-south-1"
+
+parseable_username = "admin"
+parseable_password = "REPLACE_WITH_A_STRONG_PASSWORD"
+
+# Generate once with: openssl rand -hex 8
+cluster_secret = "REPLACE_WITH_A_STABLE_CLUSTER_SECRET"

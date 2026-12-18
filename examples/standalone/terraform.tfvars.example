@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars and fill in the values below.
+# kube_context = "my-cluster" # Optional; omit to use the current kubeconfig context.
+
+parseable_username = "admin"
+parseable_password = "REPLACE_WITH_A_STRONG_PASSWORD"
+storage_class      = "REPLACE_WITH_YOUR_STORAGE_CLASS"

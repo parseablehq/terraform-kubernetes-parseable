@@ -1,0 +1,42 @@
+# Terraform downloads and local files
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfplan.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Variables may contain credentials; keep examples
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.tfvars.json.example
+
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+kubeconfig
+kubeconfig.*
+
+# Tool and editor files
+.tflint.d/
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+/modules/aws-ec2/
+/examples/aws-ec2/
