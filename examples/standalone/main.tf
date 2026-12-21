@@ -10,7 +10,7 @@
 
 module "parseable" {
   # source  = "parseablehq/parseable/kubernetes"
-  # version = "~> 1.0"
+  # version = "~> 0.1.0"
   # Local source for testing this example, switch to registry source for production use:
   source = "../.."
 

@@ -75,7 +75,7 @@ variable "s3_bucket_name" {
   default     = null
 
   validation {
-    condition     = var.s3_bucket_name == null || trimspace(var.s3_bucket_name) != ""
+    condition     = var.s3_bucket_name == null ? true : trimspace(var.s3_bucket_name) != ""
     error_message = "s3_bucket_name must not be empty when set."
   }
 }
