@@ -28,6 +28,7 @@ module "parseable" {
     enterprise = true
     image      = "quay.io/parseablehq/parseable-enterprise"
     tag        = "latest"
+    policy     = "IfNotPresent"
   }
 
   # Admin credentials; use secretName here to reference an existing Secret

@@ -29,6 +29,7 @@ module "parseable" {
     enterprise = true
     image      = "quay.io/parseablehq/parseable-enterprise"
     tag        = "latest"
+    policy     = "IfNotPresent"
   }
 
   # Admin, cluster secret, and object store credentials
