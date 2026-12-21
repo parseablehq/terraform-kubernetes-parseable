@@ -1,4 +1,3 @@
-mock_provider "aws" {}
 mock_provider "helm" {}
 mock_provider "kubernetes" {}
 

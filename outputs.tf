@@ -34,18 +34,3 @@ output "env_secret_name" {
   description = "Name of the environment Secret used by Parseable."
   value       = local.env_secret_name
 }
-
-output "cluster_name" {
-  description = "EKS cluster name when this module creates AWS infrastructure."
-  value       = var.create_aws_infrastructure ? module.aws_infrastructure[0].cluster_name : null
-}
-
-output "aws_region" {
-  description = "AWS region when this module creates AWS infrastructure."
-  value       = var.create_aws_infrastructure ? module.aws_infrastructure[0].aws_region : null
-}
-
-output "s3_bucket_name" {
-  description = "S3 bucket name when this module creates AWS infrastructure."
-  value       = var.create_aws_infrastructure ? module.aws_infrastructure[0].s3_bucket_name : null
-}

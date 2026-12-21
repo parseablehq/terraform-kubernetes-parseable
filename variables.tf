@@ -16,31 +16,6 @@ variable "create_namespace" {
   default     = true
 }
 
-variable "create_aws_infrastructure" {
-  description = "Create EKS, S3, and IAM for Parseable. Leave false to use an existing Kubernetes cluster."
-  type        = bool
-  default     = false
-}
-
-variable "aws_config" {
-  description = "AWS settings used only when create_aws_infrastructure is true. Configure the AWS provider's region in the calling configuration."
-  type = object({
-    name                         = optional(string, "parseable-eks")
-    kubernetes_version           = optional(string, "1.36")
-    vpc_cidr                     = optional(string, "10.44.0.0/16")
-    availability_zone_count      = optional(number, 2)
-    endpoint_public_access_cidrs = optional(list(string), ["0.0.0.0/0"])
-    node = optional(object({
-      instance_type = optional(string, "m7i.large")
-      count         = optional(number, 2)
-      disk_size     = optional(number, 50)
-    }), {})
-    s3_bucket_name = optional(string)
-  })
-  default  = {}
-  nullable = false
-}
-
 variable "chart_version" {
   description = "Optional Parseable Helm chart version (3.2.8 or later). Omit to install the latest available chart."
   type        = string
@@ -120,14 +95,6 @@ variable "parseable_env" {
       try(trimspace(var.parseable_env["secretName"]), "") != ""
     )
     error_message = "parseable_env needs username and password to create a Secret, or a non-empty secretName to use an existing Secret."
-  }
-
-  validation {
-    condition = !var.create_aws_infrastructure || nonsensitive(
-      try(trimspace(var.parseable_env["username"]), "") != "" &&
-      try(trimspace(var.parseable_env["password"]), "") != ""
-    )
-    error_message = "create_aws_infrastructure requires username and password in parseable_env so Terraform can create the Secret in the new cluster."
   }
 }
 

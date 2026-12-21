@@ -1,13 +1,6 @@
 locals {
-  enterprise = var.image.enterprise
-  env_secret_data = merge(
-    { for key, value in var.parseable_env : key => value if key != "secretName" && value != null },
-    var.create_aws_infrastructure ? {
-      "s3.url"    = "https://s3.${module.aws_infrastructure[0].aws_region}.amazonaws.com"
-      "s3.region" = module.aws_infrastructure[0].aws_region
-      "s3.bucket" = module.aws_infrastructure[0].s3_bucket_name
-    } : {}
-  )
+  enterprise       = var.image.enterprise
+  env_secret_data  = { for key, value in var.parseable_env : key => value if key != "secretName" && value != null }
   env_secret_name  = nonsensitive(try(trimspace(var.parseable_env["secretName"]), "") == "" ? "parseable-env-secret" : var.parseable_env["secretName"])
   license_enabled  = var.license == null ? false : var.license.license != null || var.license.secretName != null || var.license.datakey != null
   license_name     = local.license_enabled ? try(trimspace(var.license.secretName), "") == "" ? "parseable-license" : var.license.secretName : null
@@ -105,69 +98,21 @@ locals {
   }
 }
 
-module "aws_infrastructure" {
-  count  = var.create_aws_infrastructure ? 1 : 0
-  source = "./modules/aws-eks"
-
-  name                         = var.aws_config.name
-  kubernetes_version           = var.aws_config.kubernetes_version
-  vpc_cidr                     = var.aws_config.vpc_cidr
-  availability_zone_count      = var.aws_config.availability_zone_count
-  endpoint_public_access_cidrs = var.aws_config.endpoint_public_access_cidrs
-  node                         = var.aws_config.node
-  s3_bucket_name               = var.aws_config.s3_bucket_name
-  namespace                    = var.namespace
-  service_account_name         = var.release_name
-}
-
-resource "kubernetes_storage_class_v1" "gp3" {
-  count = var.create_aws_infrastructure ? 1 : 0
-
-  metadata {
-    name = "parseable-gp3"
-  }
-  storage_provisioner    = "ebs.csi.aws.com"
-  volume_binding_mode    = "WaitForFirstConsumer"
-  allow_volume_expansion = true
-  parameters = {
-    type      = "gp3"
-    encrypted = "true"
-  }
-
-  depends_on = [module.aws_infrastructure]
-}
-
 resource "kubernetes_namespace_v1" "parseable" {
   count = var.create_namespace ? 1 : 0
 
   metadata {
     name = var.namespace
   }
-
-  depends_on = [module.aws_infrastructure]
 }
 
 resource "helm_release" "parseable" {
-  name       = var.release_name
-  repository = "https://charts.parseable.com"
-  chart      = "parseable"
-  version    = var.chart_version
-  namespace  = var.namespace
-  values = concat(
-    [yamlencode(local.helm_values)],
-    var.create_aws_infrastructure ? [yamlencode({
-      parseable = {
-        serviceAccount = {
-          create = true
-          name   = var.release_name
-          annotations = {
-            "eks.amazonaws.com/role-arn" = module.aws_infrastructure[0].parseable_role_arn
-          }
-        }
-      }
-    })] : [],
-    var.extra_values
-  )
+  name          = var.release_name
+  repository    = "https://charts.parseable.com"
+  chart         = "parseable"
+  version       = var.chart_version
+  namespace     = var.namespace
+  values        = concat([yamlencode(local.helm_values)], var.extra_values)
   wait          = true
   wait_for_jobs = true
   timeout       = 900
@@ -176,7 +121,6 @@ resource "helm_release" "parseable" {
     kubernetes_namespace_v1.parseable,
     kubernetes_secret_v1.env,
     kubernetes_secret_v1.license,
-    kubernetes_storage_class_v1.gp3,
   ]
 
   lifecycle {

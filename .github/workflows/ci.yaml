@@ -36,10 +36,8 @@ jobs:
       matrix:
         target:
           - { name: root, path: "." }
-          - { name: aws-eks module, path: modules/aws-eks }
           - { name: standalone example, path: examples/standalone }
           - { name: distributed example, path: examples/distributed }
-          - { name: aws-eks example, path: examples/aws-eks }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
@@ -68,7 +66,7 @@ jobs:
       - name: Lint module and examples
         run: |
           set -e
-          for dir in . modules/aws-eks examples/standalone examples/distributed examples/aws-eks; do
+          for dir in . examples/standalone examples/distributed; do
             echo "::group::TFLint $dir"
             tflint --chdir="$dir" --config="$GITHUB_WORKSPACE/.tflint.hcl" --format=compact
             echo "::endgroup::"
@@ -100,5 +98,5 @@ jobs:
           scan-ref: .
           format: table
           severity: HIGH,CRITICAL
-          skip-dirs: '.terraform,**/.terraform,examples/aws-eks,modules/aws-eks'
+          skip-dirs: '.terraform,**/.terraform'
           exit-code: "1"

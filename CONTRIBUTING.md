@@ -30,4 +30,4 @@ terraform -chdir=examples/standalone init -backend=false
 terraform -chdir=examples/standalone validate
 ```
 
-The examples are in `examples/standalone`, `examples/distributed`, and `examples/aws-eks`. Validation and the mocked module tests do not create cloud or Kubernetes resources. GitHub Actions runs format, validation, tests, and TFLint for pull requests to `main`, pushes to `main`, and version tags. Trivy scans the standalone and distributed examples; high and critical findings fail the security job. The AWS EKS example is excluded from that scan.
+The examples are in `examples/standalone` and `examples/distributed`. Validation and the mocked module tests do not create Kubernetes resources. GitHub Actions runs format, validation, tests, and TFLint for pull requests to `main`, pushes to `main`, and version tags. Trivy scans the Terraform configuration; high and critical findings fail the security job.
