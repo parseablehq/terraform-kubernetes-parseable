@@ -1,6 +1,6 @@
-# Parseable Terraform
+# Terraform Kubernetes Parseable 
 
-Create a Kubernetes cluster and object storage on AWS, Azure, or Google Cloud, then install Parseable on that cluster with Terraform.
+Create a Kubernetes cluster and object storage on AWS, Azure, or Google Cloud, then install Parseable with Terraform.
 
 This repository has two parts:
 

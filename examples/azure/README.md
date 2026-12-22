@@ -33,7 +33,7 @@ In `terraform.tfvars`, set `subscription_id`, a unique `storage_account_name`, a
 Step 1 (`infra/`) creates:
 
 - **Resource group:** Holds this example's Azure resources.
-- **Network and AKS identity:** One virtual network and a subnet for worker nodes. AKS gets an identity with permission to manage that subnet. Its managed Load Balancer gives workers outbound internet access, so this example creates no separate NAT Gateway or Internet Gateway.
+- **Network and AKS identity:** One virtual network and a subnet for worker nodes. AKS gets an identity with permission to manage that subnet. Its managed Load Balancer gives workers outbound internet access.
 - **AKS cluster and workers:** Two node pools, with one worker in each. The ingestor pool hosts ingestor; the query pool hosts querier and Prism and also serves as AKS's system pool.
 - **Parseable data storage:** One Storage Account and a private Blob container. The app uses the account's access key to store Parseable data there.
 
@@ -51,7 +51,7 @@ terraform -chdir=examples/azure/app plan
 terraform -chdir=examples/azure/app apply
 ```
 
-Use your public IP with `/32` for `traefik_allowed_cidrs`. To allow traffic from any IP for testing, set `traefik_allowed_cidrs = ["0.0.0.0/0"]` in `app/terraform.tfvars`. Parseable authentication is still required. This setting controls access to the Parseable ports; the AKS API access range in Step 1 is separate. Keep `cluster_secret` stable. The app reads the infra state for cluster details and connects to AKS.
+Use your public IP with `/32` for `traefik_allowed_cidrs`. To allow traffic from any IP for testing, set `traefik_allowed_cidrs = ["0.0.0.0/0"]` in `app/terraform.tfvars`. This setting controls access to the Parseable ports; the AKS API access range in Step 1 is separate. Keep `cluster_secret` stable. The app reads the infra state for cluster details and connects to AKS.
 
 When Parseable credentials or the Blob key change, increase `parseable_env_revision` in `app/terraform.tfvars` and apply again. Terraform then updates the Secret and restarts the pods.
 
@@ -60,7 +60,7 @@ Step 2 (`app/`) creates:
 - **Kubernetes namespace and Secret:** A `parseable` namespace and a Secret for the admin credentials, cluster secret, and Blob access key.
 - **Parseable Helm release:** One Enterprise ingestor, one querier, and one Prism. Each runs on the node pool assigned in Step 1.
 - **PVCs:** AKS's `managed-csi` StorageClass provisions disks: 5 GiB for ingestor staging, 15 GiB for querier hot tier, and 5 GiB for Prism cache.
-- **Traefik and a public load balancer:** One entry point for Parseable. Port 8000 goes to Prism; port 8001 goes to the ingestor.
+- **Traefik and a public load balancer:** One entry point for Parseable. Port 8000 goes to Prism, port 8001 goes to the ingestor.
 
 The Blob key passes through both Terraform states. Protect both state files.
 
@@ -126,18 +126,6 @@ By default, `infra/` and `app/` each keep their state locally. To share state, f
    ```
 
    The account, container, and key must match Step 1 exactly. This block **reads infra outputs**; it does not choose where app state is saved. Leave the `locals` and provider blocks below it as they are.
-
-3. In the **existing `terraform` block** in `examples/azure/app/versions.tf`, add a backend for app state. The account and container may be the same, but the key must be different:
-
-   ```hcl
-   backend "azurerm" {
-     storage_account_name = "mytfstateaccount"
-     container_name       = "tfstate"
-     key                  = "parseable/azure/app.tfstate"
-     use_cli              = true
-     use_azuread_auth     = true
-   }
-   ```
 
 ## Remove the example
 

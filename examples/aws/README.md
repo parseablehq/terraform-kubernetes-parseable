@@ -56,7 +56,7 @@ terraform -chdir=examples/aws/app plan
 terraform -chdir=examples/aws/app apply
 ```
 
-Use your public IP with `/32` for `traefik_allowed_cidrs`. To allow traffic from any IP for testing, set `traefik_allowed_cidrs = ["0.0.0.0/0"]` in `app/terraform.tfvars`. Parseable authentication is still required. This setting controls access to the Parseable ports; the EKS API CIDR in Step 1 is separate. Keep `cluster_secret` stable. By default, the app reads `infra/terraform.tfstate` and connects with `aws eks get-token`; Terraform does not need kubeconfig.
+Use your public IP with `/32` for `traefik_allowed_cidrs`. To allow traffic from any IP for testing, set `traefik_allowed_cidrs = ["0.0.0.0/0"]` in `app/terraform.tfvars`. This setting controls access to the Parseable ports; the EKS API CIDR in Step 1 is separate. Keep `cluster_secret` stable. By default, the app reads `infra/terraform.tfstate` and connects with `aws eks get-token`.
 When changing Parseable credentials, set `parseable_env_revision = 2` in `app/terraform.tfvars` before applying. Increase it for each later change so Terraform updates the Secret and restarts the pods.
 
 Step 2 (`app/`) creates:
@@ -127,17 +127,6 @@ By default, `infra/` and `app/` each keep their state locally. To share state, f
    ```
 
    The bucket, key, and region must match Step 1 exactly. This block **reads infra outputs**; it does not choose where app state is saved. Leave the `locals` and provider blocks below it as they are.
-
-3. In the **existing `terraform` block** in `examples/aws/app/versions.tf`, add a backend for app state. The bucket may be the same, but the key must be different:
-
-   ```hcl
-   backend "s3" {
-     bucket       = "my-terraform-state-bucket"
-     key          = "parseable/aws/app/terraform.tfstate"
-     region       = "ap-south-1"
-     use_lockfile = true
-   }
-   ```
 
 ## Remove the example
 

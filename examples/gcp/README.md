@@ -51,7 +51,7 @@ terraform -chdir=examples/gcp/app plan
 terraform -chdir=examples/gcp/app apply
 ```
 
-Use your public IP with `/32` for `traefik_allowed_cidrs`. To allow traffic from any IP for testing, set `traefik_allowed_cidrs = ["0.0.0.0/0"]` in `app/terraform.tfvars`. Parseable authentication is still required. This setting controls access to the Parseable ports; the GKE API access range in Step 1 is separate. Keep `cluster_secret` stable. The app reads the infra state for cluster details and connects through `gke-gcloud-auth-plugin` without a kubeconfig file.
+Use your public IP with `/32` for `traefik_allowed_cidrs`. To allow traffic from any IP for testing, set `traefik_allowed_cidrs = ["0.0.0.0/0"]` in `app/terraform.tfvars`. This setting controls access to the Parseable ports, the GKE API access range in Step 1 is separate. Keep `cluster_secret` stable. The app reads the infra state for cluster details and connects through `gke-gcloud-auth-plugin`.
 
 If you change the Parseable password, set `parseable_env_revision = 2` in `app/terraform.tfvars` and apply again. Increase it for each later change so Terraform updates the Secret and restarts the pods.
 
@@ -120,15 +120,6 @@ By default, `infra/` and `app/` each keep their state locally. To share state, f
    ```
 
    The bucket and prefix must match Step 1 exactly. This block **reads infra outputs**; it does not choose where app state is saved. Leave the `locals` and provider blocks below it as they are.
-
-3. In the **existing `terraform` block** in `examples/gcp/app/versions.tf`, add a backend for app state. The bucket may be the same, but the prefix must be different:
-
-   ```hcl
-   backend "gcs" {
-     bucket = "my-terraform-state-bucket"
-     prefix = "parseable/gcp/app"
-   }
-   ```
 
 ## Remove the example
 

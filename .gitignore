@@ -26,8 +26,6 @@ override.tf.json
 *.key
 *.p12
 *.pfx
-kubeconfig
-kubeconfig.*
 
 # Tool and editor files
 .tflint.d/
