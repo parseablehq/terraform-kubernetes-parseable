@@ -10,6 +10,24 @@ It does not install Parseable.
 
 ## Usage
 
+This is the infrastructure module call. The complete `infra/` and `app/` files are below.
+
+```hcl
+module "azure_infrastructure" {
+  source  = "parseablehq/parseable/kubernetes//modules/azure-infrastructure"
+  version = "~> 0.1.0"
+
+  name                            = var.name
+  location                        = var.location
+  network                         = var.network
+  api_server_authorized_ip_ranges = var.api_server_authorized_ip_ranges
+  node_groups                     = var.node_groups
+  storage_account_name            = var.storage_account_name
+}
+```
+
+## Complete setup
+
 Use Terraform 1.11 or later and an Azure identity allowed to create these resources. For local use, sign in with `az login` and select the subscription with `az account set --subscription <subscription-id>`. Save these three files in an `infra/` directory. Change the subscription, storage account name, API access IP, region, network, and worker sizes in `terraform.tfvars`. The storage account name must be globally unique and contain 3–24 lowercase letters or digits. The sample creates one ingestor worker and one query worker.
 
 Save as `infra/main.tf`:
@@ -463,3 +481,65 @@ terraform -chdir=app output
 ```
 
 If infrastructure state uses a remote backend, change `data.terraform_remote_state.infra` in `app/main.tf` to use the same backend and state location. To remove everything, destroy `app/` first, then `infra/`.
+
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0, < 5.0 |
+
+## Providers
+
+| Name | Version |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0, < 5.0 |
+
+## Modules
+
+No modules.
+
+## Resources
+
+| Name | Type |
+| ---- | ---- |
+| [azurerm_kubernetes_cluster.parseable](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_cluster) | resource |
+| [azurerm_kubernetes_cluster_node_pool.ingestor](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_cluster_node_pool) | resource |
+| [azurerm_resource_group.parseable](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group) | resource |
+| [azurerm_role_assignment.aks_network](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azurerm_storage_account.parseable](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_account) | resource |
+| [azurerm_storage_container.parseable](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_container) | resource |
+| [azurerm_subnet.nodes](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet) | resource |
+| [azurerm_user_assigned_identity.aks](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/user_assigned_identity) | resource |
+| [azurerm_virtual_network.parseable](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_network) | resource |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_api_server_authorized_ip_ranges"></a> [api\_server\_authorized\_ip\_ranges](#input\_api\_server\_authorized\_ip\_ranges) | Public CIDRs allowed to reach the AKS Kubernetes API. | `list(string)` | n/a | yes |
+| <a name="input_container_name"></a> [container\_name](#input\_container\_name) | Blob container for Parseable data. | `string` | `"parseable"` | no |
+| <a name="input_kubernetes_version"></a> [kubernetes\_version](#input\_kubernetes\_version) | Optional supported AKS Kubernetes version; omit for the region's default. | `string` | `null` | no |
+| <a name="input_location"></a> [location](#input\_location) | Azure region for AKS and Blob storage. | `string` | n/a | yes |
+| <a name="input_name"></a> [name](#input\_name) | Name of the AKS cluster and prefix for its resources. | `string` | n/a | yes |
+| <a name="input_network"></a> [network](#input\_network) | VNet and node subnet address ranges. | <pre>object({<br/>    vnet_cidr   = string<br/>    subnet_cidr = string<br/>  })</pre> | n/a | yes |
+| <a name="input_node_groups"></a> [node\_groups](#input\_node\_groups) | Query/system and ingestor AKS worker pools. | <pre>object({<br/>    query = object({<br/>      vm_size   = string<br/>      count     = number<br/>      disk_size = number<br/>    })<br/>    ingestor = object({<br/>      vm_size   = string<br/>      count     = number<br/>      disk_size = number<br/>    })<br/>  })</pre> | n/a | yes |
+| <a name="input_storage_account_name"></a> [storage\_account\_name](#input\_storage\_account\_name) | Globally unique, lowercase Azure Storage account name (3-24 letters or digits). | `string` | n/a | yes |
+| <a name="input_tags"></a> [tags](#input\_tags) | Azure resource tags. | `map(string)` | `{}` | no |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| <a name="output_cluster_name"></a> [cluster\_name](#output\_cluster\_name) | Name of the AKS cluster. |
+| <a name="output_location"></a> [location](#output\_location) | Azure region. |
+| <a name="output_resource_group_name"></a> [resource\_group\_name](#output\_resource\_group\_name) | Resource group containing the AKS cluster. |
+| <a name="output_storage_access_key"></a> [storage\_access\_key](#output\_storage\_access\_key) | Blob access key used by the current Parseable Helm chart. Protect the infrastructure state. |
+| <a name="output_storage_account_name"></a> [storage\_account\_name](#output\_storage\_account\_name) | Azure Blob storage account name. |
+| <a name="output_storage_container_name"></a> [storage\_container\_name](#output\_storage\_container\_name) | Blob container used by Parseable. |
+<!-- END_TF_DOCS -->
+
+## License
+
+This repository is licensed under the [GNU Affero General Public License v3.0](../../LICENSE).

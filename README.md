@@ -98,6 +98,94 @@ Terraform state can contain sensitive values. Protect both `infra/` and `app/` s
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
+| <a name="requirement_helm"></a> [helm](#requirement\_helm) | >= 3.0.0, < 4.0.0 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | >= 3.2.1, < 4.0.0 |
+
+## Providers
+
+| Name | Version |
+| ---- | ------- |
+| <a name="provider_helm"></a> [helm](#provider\_helm) | >= 3.0.0, < 4.0.0 |
+| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | >= 3.2.1, < 4.0.0 |
+
+## Modules
+
+No modules.
+
+## Resources
+
+| Name | Type |
+| ---- | ---- |
+| [helm_release.parseable](https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release) | resource |
+| [helm_release.traefik](https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release) | resource |
+| [kubernetes_namespace_v1.parseable](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/namespace_v1) | resource |
+| [kubernetes_secret_v1.env](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/secret_v1) | resource |
+| [kubernetes_service_v1.traefik](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/data-sources/service_v1) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_affinity"></a> [affinity](#input\_affinity) | Optional Kubernetes pod affinity by node: standalone, ingestor, querier, or prism. Use the chart's affinity object for each node. | `any` | `{}` | no |
+| <a name="input_chart_version"></a> [chart\_version](#input\_chart\_version) | Optional Parseable Helm chart version (3.2.8 or later). Omit to install the latest available chart. | `string` | `null` | no |
+| <a name="input_cluster_secret"></a> [cluster\_secret](#input\_cluster\_secret) | Optional distributed cluster Secret override: enabled, secretName, and secretKey. | `any` | `null` | no |
+| <a name="input_create_namespace"></a> [create\_namespace](#input\_create\_namespace) | Create the namespace. Set false if it already exists and is managed elsewhere. | `bool` | `true` | no |
+| <a name="input_deployment_mode"></a> [deployment\_mode](#input\_deployment\_mode) | Parseable deployment mode: standalone or distributed. | `string` | n/a | yes |
+| <a name="input_enterprise_image_pull_secrets"></a> [enterprise\_image\_pull\_secrets](#input\_enterprise\_image\_pull\_secrets) | Kubernetes imagePullSecrets references for Enterprise, for example [{ name = "registry-secret" }]. | `list(object({ name = string }))` | `null` | no |
+| <a name="input_env"></a> [env](#input\_env) | Environment variables by component: standalone, ingestor, querier, or prism. | `map(map(string))` | `{}` | no |
+| <a name="input_fullname_override"></a> [fullname\_override](#input\_fullname\_override) | Optional chart full name override. | `string` | `null` | no |
+| <a name="input_gcs_credentials"></a> [gcs\_credentials](#input\_gcs\_credentials) | Existing GCS credential Secret settings: secretName, secretKey, and mountPath. | `any` | `null` | no |
+| <a name="input_image"></a> [image](#input\_image) | Set enterprise=true for Enterprise. Omit tag to use latest, image to use the matching repository, or pull\_policy to use Always. | <pre>object({<br/>    enterprise  = optional(bool, false)<br/>    image       = optional(string, "")<br/>    tag         = optional(string, "latest")<br/>    pull_policy = optional(string, "Always")<br/>  })</pre> | `{}` | no |
+| <a name="input_image_pull_secrets"></a> [image\_pull\_secrets](#input\_image\_pull\_secrets) | Kubernetes imagePullSecrets references for OSS, for example [{ name = "registry-secret" }]. | `list(object({ name = string }))` | `null` | no |
+| <a name="input_init_containers"></a> [init\_containers](#input\_init\_containers) | Readiness-wait init container settings for ingestor and querier. | `any` | `{}` | no |
+| <a name="input_name_override"></a> [name\_override](#input\_name\_override) | Optional chart name override. | `string` | `null` | no |
+| <a name="input_namespace"></a> [namespace](#input\_namespace) | Namespace where Parseable and its Secrets live. | `string` | `"parseable"` | no |
+| <a name="input_node_selectors"></a> [node\_selectors](#input\_node\_selectors) | Optional Kubernetes nodeSelector labels by component: standalone, ingestor, querier, or prism. | `map(map(string))` | `{}` | no |
+| <a name="input_parseable_env"></a> [parseable\_env](#input\_parseable\_env) | Required env Secret configuration. Set username, password, and other env keys to create a Secret (optional secretName), or set only secretName to use an existing Secret. | `map(string)` | n/a | yes |
+| <a name="input_parseable_env_revision"></a> [parseable\_env\_revision](#input\_parseable\_env\_revision) | Optional revision. If omitted, the managed Secret starts at revision 1. Set 2 for its first credential change, then increment for each change. For an existing Secret, update it yourself before incrementing to restart pods. | `number` | `null` | no |
+| <a name="input_persistence"></a> [persistence](#input\_persistence) | Required chart persistence settings for the selected deployment mode: standalone (data, staging), or distributed ingestor (staging), querier (hotTier), and prism (persistence, cache). Use chart field names such as storageClass. | `any` | n/a | yes |
+| <a name="input_pod_annotations"></a> [pod\_annotations](#input\_pod\_annotations) | Pod annotations by component. Module-managed Secret revision annotations are added automatically. | `map(map(string))` | `{}` | no |
+| <a name="input_pod_labels"></a> [pod\_labels](#input\_pod\_labels) | Pod labels by component. | `map(map(string))` | `{}` | no |
+| <a name="input_pod_security_context"></a> [pod\_security\_context](#input\_pod\_security\_context) | Pod securityContext for OSS pods. | `any` | `null` | no |
+| <a name="input_priority_class_names"></a> [priority\_class\_names](#input\_priority\_class\_names) | Existing Kubernetes PriorityClass name by component. | `map(string)` | `{}` | no |
+| <a name="input_readiness_probes"></a> [readiness\_probes](#input\_readiness\_probes) | Kubernetes readinessProbe settings by component. | `any` | `{}` | no |
+| <a name="input_release_name"></a> [release\_name](#input\_release\_name) | Helm release name. | `string` | `"parseable"` | no |
+| <a name="input_replica_count"></a> [replica\_count](#input\_replica\_count) | Optional replica counts for distributed ingestor, querier, and prism nodes. Omitted nodes use chart defaults. | `map(number)` | `{}` | no |
+| <a name="input_resources"></a> [resources](#input\_resources) | Optional CPU and memory requests/limits by node: standalone, ingestor, querier, or prism. Omitted nodes use chart defaults. | <pre>map(object({<br/>    requests = map(string)<br/>    limits   = map(string)<br/>  }))</pre> | `{}` | no |
+| <a name="input_security_context"></a> [security\_context](#input\_security\_context) | Container securityContext shared by Parseable pods. | `any` | `null` | no |
+| <a name="input_service_account"></a> [service\_account](#input\_service\_account) | Optional Parseable Helm chart serviceAccount settings. Set annotations for cloud IAM roles, and use create=false with name for an existing ServiceAccount. | <pre>object({<br/>    create      = optional(bool, true)<br/>    name        = optional(string, "parseable")<br/>    annotations = optional(map(string), {})<br/>  })</pre> | `null` | no |
+| <a name="input_service_monitor"></a> [service\_monitor](#input\_service\_monitor) | Optional metrics ServiceMonitor settings. Requires the ServiceMonitor CRD in the cluster. | `any` | `null` | no |
+| <a name="input_service_ports"></a> [service\_ports](#input\_service\_ports) | Kubernetes Service port by component. | `map(number)` | `{}` | no |
+| <a name="input_service_types"></a> [service\_types](#input\_service\_types) | Optional Kubernetes Service type by node: standalone, ingestor, querier, or prism. Omitted nodes use chart defaults. | `map(string)` | `{}` | no |
+| <a name="input_store_type"></a> [store\_type](#input\_store\_type) | Helm chart storage type. | `string` | n/a | yes |
+| <a name="input_termination_grace_period_seconds"></a> [termination\_grace\_period\_seconds](#input\_termination\_grace\_period\_seconds) | Pod termination grace period in seconds by component. | `map(number)` | `{}` | no |
+| <a name="input_tolerations"></a> [tolerations](#input\_tolerations) | Kubernetes pod tolerations by component. | `any` | `{}` | no |
+| <a name="input_topology_spread_constraints"></a> [topology\_spread\_constraints](#input\_topology\_spread\_constraints) | Kubernetes topology spread constraints by component. | `any` | `{}` | no |
+| <a name="input_traefik"></a> [traefik](#input\_traefik) | Install Traefik with one public LoadBalancer. Port 8000 serves Parseable; distributed mode also exposes ingestor on port 8001. | `bool` | `false` | no |
+| <a name="input_traefik_allowed_cidrs"></a> [traefik\_allowed\_cidrs](#input\_traefik\_allowed\_cidrs) | Public IP ranges allowed to reach the Traefik LoadBalancer on both ports. Empty means unrestricted. | `list(string)` | `[]` | no |
+| <a name="input_wait_image"></a> [wait\_image](#input\_wait\_image) | Image settings for readiness-wait init containers. | `any` | `null` | no |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| <a name="output_env_secret_name"></a> [env\_secret\_name](#output\_env\_secret\_name) | Name of the environment Secret used by Parseable. |
+| <a name="output_http_endpoint"></a> [http\_endpoint](#output\_http\_endpoint) | In-cluster HTTP endpoint for the selected Parseable Service. |
+| <a name="output_namespace"></a> [namespace](#output\_namespace) | Kubernetes namespace where Parseable is deployed. |
+| <a name="output_port_forward_command"></a> [port\_forward\_command](#output\_port\_forward\_command) | Command to access Parseable at http://localhost:8000. |
+| <a name="output_public_http_endpoint"></a> [public\_http\_endpoint](#output\_public\_http\_endpoint) | Public Parseable HTTP endpoint on port 8000 when Traefik has an external address. |
+| <a name="output_public_ingestor_endpoint"></a> [public\_ingestor\_endpoint](#output\_public\_ingestor\_endpoint) | Public direct ingestion endpoint on port 8001 for distributed mode with Traefik. |
+| <a name="output_release_name"></a> [release\_name](#output\_release\_name) | Helm release name. |
+| <a name="output_status"></a> [status](#output\_status) | Helm release status. |
+| <a name="output_traefik_service"></a> [traefik\_service](#output\_traefik\_service) | Traefik LoadBalancer Service name when enabled. |
+<!-- END_TF_DOCS -->
+
 ## License
 
 This repository is licensed under the [GNU Affero General Public License v3.0](LICENSE).

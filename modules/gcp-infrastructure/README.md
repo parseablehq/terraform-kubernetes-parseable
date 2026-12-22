@@ -10,6 +10,26 @@ It does not install Parseable.
 
 ## Usage
 
+This is the infrastructure module call. The complete `infra/` and `app/` files are below.
+
+```hcl
+module "gcp_infrastructure" {
+  source  = "parseablehq/parseable/kubernetes//modules/gcp-infrastructure"
+  version = "~> 0.1.0"
+
+  project_id              = var.project_id
+  region                  = var.region
+  zone                    = var.zone
+  name                    = var.name
+  network                 = var.network
+  master_authorized_cidrs = var.master_authorized_cidrs
+  node_groups             = var.node_groups
+  bucket_name             = var.bucket_name
+}
+```
+
+## Complete setup
+
 Use Terraform 1.11 or later, a Google Cloud project with billing enabled, and credentials allowed to create these resources. For local use, run `gcloud auth application-default login` and install `gke-gcloud-auth-plugin`. Save these three files in an `infra/` directory. Change the project ID, bucket name, API access IP, region, zone, network, and worker sizes in `terraform.tfvars`. The sample creates one ingestor worker and one query worker.
 
 Save as `infra/main.tf`:
@@ -528,3 +548,71 @@ terraform -chdir=app output
 ```
 
 If infrastructure state uses a remote backend, change `data.terraform_remote_state.infra` in `app/main.tf` to use the same backend and state location. To remove everything, destroy `app/` first, then `infra/`.
+
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
+| <a name="requirement_google"></a> [google](#requirement\_google) | >= 6.0, < 7.0 |
+
+## Providers
+
+| Name | Version |
+| ---- | ------- |
+| <a name="provider_google"></a> [google](#provider\_google) | >= 6.0, < 7.0 |
+
+## Modules
+
+No modules.
+
+## Resources
+
+| Name | Type |
+| ---- | ---- |
+| [google_compute_network.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_network) | resource |
+| [google_compute_router.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_router) | resource |
+| [google_compute_router_nat.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_router_nat) | resource |
+| [google_compute_subnetwork.nodes](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_subnetwork) | resource |
+| [google_container_cluster.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_cluster) | resource |
+| [google_container_node_pool.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_node_pool) | resource |
+| [google_project_iam_member.nodes](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
+| [google_project_service.required](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_service) | resource |
+| [google_service_account.nodes](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account) | resource |
+| [google_service_account.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account) | resource |
+| [google_service_account_key.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account_key) | resource |
+| [google_storage_bucket.parseable](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket) | resource |
+| [google_storage_bucket_iam_member.bucket](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket_iam_member) | resource |
+| [google_storage_bucket_iam_member.objects](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket_iam_member) | resource |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_bucket_name"></a> [bucket\_name](#input\_bucket\_name) | Globally unique Google Cloud Storage bucket name. | `string` | n/a | yes |
+| <a name="input_kubernetes_version"></a> [kubernetes\_version](#input\_kubernetes\_version) | Optional minimum GKE version; omit for the release channel default. | `string` | `null` | no |
+| <a name="input_labels"></a> [labels](#input\_labels) | Google Cloud resource labels. | `map(string)` | `{}` | no |
+| <a name="input_master_authorized_cidrs"></a> [master\_authorized\_cidrs](#input\_master\_authorized\_cidrs) | Public CIDRs allowed to reach the GKE Kubernetes API. | `list(string)` | n/a | yes |
+| <a name="input_name"></a> [name](#input\_name) | Name of the GKE cluster and prefix for its resources. | `string` | n/a | yes |
+| <a name="input_network"></a> [network](#input\_network) | Nonoverlapping subnet, Pod, Service, and control-plane CIDRs. | <pre>object({<br/>    nodes_cidr    = string<br/>    pods_cidr     = string<br/>    services_cidr = string<br/>    master_cidr   = string<br/>  })</pre> | n/a | yes |
+| <a name="input_node_groups"></a> [node\_groups](#input\_node\_groups) | GKE ingestor and query worker pools. | <pre>object({<br/>    ingestor = object({<br/>      machine_type = string<br/>      count        = number<br/>      disk_size    = number<br/>    })<br/>    query = object({<br/>      machine_type = string<br/>      count        = number<br/>      disk_size    = number<br/>    })<br/>  })</pre> | n/a | yes |
+| <a name="input_project_id"></a> [project\_id](#input\_project\_id) | Google Cloud project where GKE and Cloud Storage are created. | `string` | n/a | yes |
+| <a name="input_region"></a> [region](#input\_region) | Google Cloud region for GKE and Cloud Storage. | `string` | n/a | yes |
+| <a name="input_zone"></a> [zone](#input\_zone) | GKE cluster zone. A zonal cluster makes each node count an actual node count. | `string` | n/a | yes |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| <a name="output_bucket_name"></a> [bucket\_name](#output\_bucket\_name) | Cloud Storage bucket used by Parseable. |
+| <a name="output_cluster_name"></a> [cluster\_name](#output\_cluster\_name) | Name of the GKE cluster. |
+| <a name="output_gcs_credentials_json"></a> [gcs\_credentials\_json](#output\_gcs\_credentials\_json) | GCS service account JSON required by the current chart. Protect the infrastructure state. |
+| <a name="output_project_id"></a> [project\_id](#output\_project\_id) | Google Cloud project ID. |
+| <a name="output_region"></a> [region](#output\_region) | Google Cloud region. |
+| <a name="output_zone"></a> [zone](#output\_zone) | GKE cluster zone. |
+<!-- END_TF_DOCS -->
+
+## License
+
+This repository is licensed under the [GNU Affero General Public License v3.0](../../LICENSE).

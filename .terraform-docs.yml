@@ -1,0 +1,13 @@
+formatter: markdown table
+
+recursive:
+  enabled: true
+  path: modules
+  include-main: true
+
+output:
+  file: README.md
+  mode: inject
+
+settings:
+  lockfile: false

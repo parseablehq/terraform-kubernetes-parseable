@@ -154,3 +154,7 @@ flowchart LR
     Disk --- Prism
     Disk --- Ingestor
 ```
+
+## License
+
+This repository is licensed under the [GNU Affero General Public License v3.0](../../LICENSE).

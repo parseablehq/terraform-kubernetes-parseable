@@ -10,6 +10,25 @@ It does not install Parseable.
 
 ## Usage
 
+This is the infrastructure module call. The complete `infra/` and `app/` files are below.
+
+```hcl
+module "aws_infrastructure" {
+  source  = "parseablehq/parseable/kubernetes//modules/aws-infrastructure"
+  version = "~> 0.1.0"
+
+  name                                 = var.name
+  availability_zones                   = var.availability_zones
+  network                              = var.network
+  kubernetes_version                   = var.kubernetes_version
+  node_groups                          = var.node_groups
+  cluster_endpoint_public_access_cidrs = var.cluster_endpoint_public_access_cidrs
+  s3_bucket_name                       = var.s3_bucket_name
+}
+```
+
+## Complete setup
+
 Use Terraform 1.11 or later and AWS credentials allowed to create these resources. For local use, check the active identity with `aws sts get-caller-identity`. Save these three files in an `infra/` directory. Change your region, bucket name, allowed API IP, network, and worker sizes in `terraform.tfvars`. The sample creates one ingestor worker and one query worker.
 
 Save as `infra/main.tf`:
@@ -532,3 +551,67 @@ terraform -chdir=app output
 ```
 
 If infrastructure state uses a remote backend, change `data.terraform_remote_state.infra` in `app/main.tf` to use the same backend and state location. To remove everything, destroy `app/` first, then `infra/`.
+
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
+| <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.59.0, < 7.0 |
+
+## Providers
+
+| Name | Version |
+| ---- | ------- |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.59.0, < 7.0 |
+
+## Modules
+
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| <a name="module_ebs_csi_driver_irsa"></a> [ebs\_csi\_driver\_irsa](#module\_ebs\_csi\_driver\_irsa) | terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts | ~> 6.0 |
+| <a name="module_eks"></a> [eks](#module\_eks) | terraform-aws-modules/eks/aws | ~> 21.0 |
+| <a name="module_parseable_s3_irsa"></a> [parseable\_s3\_irsa](#module\_parseable\_s3\_irsa) | terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts | ~> 6.0 |
+| <a name="module_vpc"></a> [vpc](#module\_vpc) | terraform-aws-modules/vpc/aws | ~> 5.0 |
+
+## Resources
+
+| Name | Type |
+| ---- | ---- |
+| [aws_iam_policy.parseable_s3](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
+| [aws_s3_bucket.parseable](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
+| [aws_s3_bucket_public_access_block.parseable](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
+| [aws_s3_bucket_server_side_encryption_configuration.parseable](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
+| [aws_iam_policy_document.parseable_s3](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_availability_zones"></a> [availability\_zones](#input\_availability\_zones) | Availability zones for the public and private subnets. | `list(string)` | n/a | yes |
+| <a name="input_cluster_endpoint_public_access_cidrs"></a> [cluster\_endpoint\_public\_access\_cidrs](#input\_cluster\_endpoint\_public\_access\_cidrs) | Specific public IPv4 CIDR ranges allowed to reach the EKS Kubernetes API endpoint. | `list(string)` | n/a | yes |
+| <a name="input_kubernetes_version"></a> [kubernetes\_version](#input\_kubernetes\_version) | Supported EKS Kubernetes version. | `string` | n/a | yes |
+| <a name="input_name"></a> [name](#input\_name) | Name used for the VPC and EKS cluster. | `string` | n/a | yes |
+| <a name="input_network"></a> [network](#input\_network) | VPC address ranges and NAT gateway count. Provide one public and one private subnet per availability zone. | <pre>object({<br/>    vpc_cidr           = string<br/>    public_subnets     = list(string)<br/>    private_subnets    = list(string)<br/>    single_nat_gateway = bool<br/>  })</pre> | n/a | yes |
+| <a name="input_node_ami_type"></a> [node\_ami\_type](#input\_node\_ami\_type) | AMI type for the EKS managed node groups. | `string` | `"AL2023_x86_64_STANDARD"` | no |
+| <a name="input_node_groups"></a> [node\_groups](#input\_node\_groups) | EKS managed node groups. Set instance types, size limits, disk size, labels, and taints per group. | <pre>map(object({<br/>    instance_types = list(string)<br/>    min_size       = number<br/>    max_size       = number<br/>    desired_size   = number<br/>    disk_size      = number<br/>    subnet_indices = optional(list(number))<br/>    labels         = optional(map(string), {})<br/>    taints = optional(list(object({<br/>      key    = string<br/>      value  = string<br/>      effect = string<br/>    })), [])<br/>    tags = optional(map(string), {})<br/>  }))</pre> | n/a | yes |
+| <a name="input_parseable_namespace"></a> [parseable\_namespace](#input\_parseable\_namespace) | Kubernetes namespace of the Parseable service account allowed to use S3. | `string` | `"parseable"` | no |
+| <a name="input_parseable_service_account_name"></a> [parseable\_service\_account\_name](#input\_parseable\_service\_account\_name) | Name of the Parseable service account allowed to use S3. | `string` | `"parseable"` | no |
+| <a name="input_s3_bucket_name"></a> [s3\_bucket\_name](#input\_s3\_bucket\_name) | Globally unique name for the Parseable S3 bucket. | `string` | n/a | yes |
+| <a name="input_tags"></a> [tags](#input\_tags) | Tags for AWS resources. | `map(string)` | `{}` | no |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| <a name="output_cluster_endpoint"></a> [cluster\_endpoint](#output\_cluster\_endpoint) | Kubernetes API endpoint of the EKS cluster. |
+| <a name="output_cluster_name"></a> [cluster\_name](#output\_cluster\_name) | Name of the created EKS cluster. |
+| <a name="output_s3_bucket_name"></a> [s3\_bucket\_name](#output\_s3\_bucket\_name) | Name of the Parseable data bucket. |
+| <a name="output_s3_iam_role_arn"></a> [s3\_iam\_role\_arn](#output\_s3\_iam\_role\_arn) | IAM role ARN for the Parseable Kubernetes service account. |
+| <a name="output_vpc_id"></a> [vpc\_id](#output\_vpc\_id) | ID of the created VPC. |
+<!-- END_TF_DOCS -->
+
+## License
+
+This repository is licensed under the [GNU Affero General Public License v3.0](../../LICENSE).

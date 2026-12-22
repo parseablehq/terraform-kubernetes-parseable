@@ -21,7 +21,10 @@ terraform validate
 terraform test
 tflint --init
 tflint
+terraform-docs .
 ```
+
+Install `terraform-docs` v0.25.1 before running the last command. It updates the generated tables in the root README and the three cloud module READMEs. Commit those updates with any input, output, provider, or resource changes. GitHub Actions checks that the tables are current.
 
 For each example you change, initialize and validate that directory too. For example:
 
