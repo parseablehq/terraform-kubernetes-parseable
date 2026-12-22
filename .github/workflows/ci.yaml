@@ -1,11 +1,11 @@
 name: CI
 
 on:
-  workflow_call:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+    tags: ["v*"]
 
 concurrency:
   group: ci-${{ github.ref }}
