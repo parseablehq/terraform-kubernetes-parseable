@@ -16,6 +16,23 @@ variable "create_namespace" {
   default     = true
 }
 
+variable "traefik" {
+  description = "Install Traefik with one public LoadBalancer. Port 8000 serves Parseable; distributed mode also exposes ingestor on port 8001."
+  type        = bool
+  default     = false
+}
+
+variable "traefik_allowed_cidrs" {
+  description = "Public IP ranges allowed to reach the Traefik LoadBalancer on both ports. Empty means unrestricted."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for cidr in var.traefik_allowed_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "traefik_allowed_cidrs must contain valid CIDR ranges, such as 203.0.113.10/32."
+  }
+}
+
 variable "chart_version" {
   description = "Optional Parseable Helm chart version (3.2.8 or later). Omit to install the latest available chart."
   type        = string
@@ -135,6 +152,96 @@ variable "affinity" {
   }
 }
 
+variable "node_selectors" {
+  description = "Optional Kubernetes nodeSelector labels by component: standalone, ingestor, querier, or prism."
+  type        = map(map(string))
+  default     = {}
+
+  validation {
+    condition     = alltrue([for node in keys(var.node_selectors) : contains(["standalone", "ingestor", "querier", "prism"], node)])
+    error_message = "node_selectors keys must be standalone, ingestor, querier, or prism."
+  }
+}
+
+variable "env" {
+  description = "Environment variables by component: standalone, ingestor, querier, or prism."
+  type        = map(map(string))
+  default     = {}
+}
+
+variable "pod_annotations" {
+  description = "Pod annotations by component. Module-managed Secret revision annotations are added automatically."
+  type        = map(map(string))
+  default     = {}
+}
+
+variable "pod_labels" {
+  description = "Pod labels by component."
+  type        = map(map(string))
+  default     = {}
+}
+
+variable "priority_class_names" {
+  description = "Existing Kubernetes PriorityClass name by component."
+  type        = map(string)
+  default     = {}
+}
+
+variable "tolerations" {
+  description = "Kubernetes pod tolerations by component."
+  type        = any
+  default     = {}
+  nullable    = false
+}
+
+variable "topology_spread_constraints" {
+  description = "Kubernetes topology spread constraints by component."
+  type        = any
+  default     = {}
+  nullable    = false
+}
+
+variable "termination_grace_period_seconds" {
+  description = "Pod termination grace period in seconds by component."
+  type        = map(number)
+  default     = {}
+}
+
+variable "readiness_probes" {
+  description = "Kubernetes readinessProbe settings by component."
+  type        = any
+  default     = {}
+  nullable    = false
+}
+
+variable "init_containers" {
+  description = "Readiness-wait init container settings for ingestor and querier."
+  type        = any
+  default     = {}
+  nullable    = false
+}
+
+variable "service_ports" {
+  description = "Kubernetes Service port by component."
+  type        = map(number)
+  default     = {}
+}
+
+variable "service_account" {
+  description = "Optional Parseable Helm chart serviceAccount settings. Set annotations for cloud IAM roles, and use create=false with name for an existing ServiceAccount."
+  type = object({
+    create      = optional(bool, true)
+    name        = optional(string, "parseable")
+    annotations = optional(map(string), {})
+  })
+  default = null
+
+  validation {
+    condition     = var.service_account == null ? true : trimspace(var.service_account.name) != ""
+    error_message = "service_account.name must not be empty."
+  }
+}
+
 variable "resources" {
   description = "Optional CPU and memory requests/limits by node: standalone, ingestor, querier, or prism. Omitted nodes use chart defaults."
   type = map(object({
@@ -174,24 +281,62 @@ variable "service_types" {
   }
 }
 
-variable "license" {
-  description = "Optional Enterprise license. Set license to a local JSON file path to create a Secret; omit that field to use an existing Secret. Empty secretName and datakey use defaults. Omit the whole block, or leave all fields null, for the built-in trial."
-  type = object({
-    license    = optional(string)
-    secretName = optional(string)
-    datakey    = optional(string)
-  })
-  default = null
+variable "name_override" {
+  description = "Optional chart name override."
+  type        = string
+  default     = null
 }
 
-variable "license_revision" {
-  description = "Increment after changing the local license JSON or existing license Secret to update its write-only Secret when managed here and rerun the chart's license Job."
-  type        = number
-  default     = 1
+variable "fullname_override" {
+  description = "Optional chart full name override."
+  type        = string
+  default     = null
 }
 
-variable "extra_values" {
-  description = "Additional Helm values YAML strings applied after the module's values. Do not put secret contents here."
-  type        = list(string)
-  default     = []
+variable "image_pull_secrets" {
+  description = "Kubernetes imagePullSecrets references for OSS, for example [{ name = \"registry-secret\" }]."
+  type        = list(object({ name = string }))
+  default     = null
+}
+
+variable "enterprise_image_pull_secrets" {
+  description = "Kubernetes imagePullSecrets references for Enterprise, for example [{ name = \"registry-secret\" }]."
+  type        = list(object({ name = string }))
+  default     = null
+}
+
+variable "gcs_credentials" {
+  description = "Existing GCS credential Secret settings: secretName, secretKey, and mountPath."
+  type        = any
+  default     = null
+}
+
+variable "cluster_secret" {
+  description = "Optional distributed cluster Secret override: enabled, secretName, and secretKey."
+  type        = any
+  default     = null
+}
+
+variable "security_context" {
+  description = "Container securityContext shared by Parseable pods."
+  type        = any
+  default     = null
+}
+
+variable "pod_security_context" {
+  description = "Pod securityContext for OSS pods."
+  type        = any
+  default     = null
+}
+
+variable "wait_image" {
+  description = "Image settings for readiness-wait init containers."
+  type        = any
+  default     = null
+}
+
+variable "service_monitor" {
+  description = "Optional metrics ServiceMonitor settings. Requires the ServiceMonitor CRD in the cluster."
+  type        = any
+  default     = null
 }

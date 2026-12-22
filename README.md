@@ -1,278 +1,98 @@
-# Terraform Kubernetes - Parseable
+# Parseable Terraform
 
-Terraform module for deploying Parseable on an existing Kubernetes cluster with the official Helm chart.
+Create a Kubernetes cluster and object storage on AWS, Azure, or Google Cloud, then install Parseable on that cluster with Terraform.
 
-**Helm chart:** [Parseable Helm chart](https://github.com/parseablehq/helm-charts/tree/main/charts/parseable)
+This repository has two parts:
 
-The Registry examples below target the planned `0.1.0` module release. The examples in this repository use local sources for testing.
-
-## Kubernetes prerequisites
-
-- Terraform 1.11 or later, and a kubeconfig context with permissions to install Parseable.
-- A StorageClass for persistent volumes. Check available names with `kubectl get storageclass`.
-
-## Examples
-
-| Example | Deployment |
+| Part | What it does |
 | --- | --- |
-| [`examples/standalone`](examples/standalone/) | One Enterprise pod with local storage. Remove the `image` block for OSS. |
-| [`examples/distributed`](examples/distributed/) | Enterprise ingestor, querier, and Prism with S3-compatible storage. Starts with one pod per component; see the HA note below. Remove Enterprise and Prism settings for OSS. |
+| `modules/*-infrastructure` | Creates cloud resources such as the cluster, worker nodes, network, and object storage. |
+| Root module (`.`) | Installs Parseable into a Kubernetes cluster using the [official Helm chart](https://github.com/parseablehq/helm-charts/tree/main/charts/parseable). It can create the namespace and Secret, and optionally expose Parseable through Traefik. |
 
-## Kubernetes standalone example (Single Node)
+## Where to start
 
-One pod runs the UI, ingestion, and queries. `local-store` keeps data on the pod's persistent volumes. Use this for a small installation or evaluation; the single pod is a single point of failure.
+| You have... | Start with... |
+| --- | --- |
+| An AWS account and want a new EKS cluster with Parseable | [AWS guide](examples/aws/README.md) |
+| An Azure subscription and want a new AKS cluster with Parseable | [Azure guide](examples/azure/README.md) |
+| A Google Cloud project and want a new GKE cluster with Parseable | [Google Cloud guide](examples/gcp/README.md) |
+| An existing Kubernetes cluster and only need to install Parseable | The [Parseable Helm chart](https://github.com/parseablehq/helm-charts/tree/main/charts/parseable) is the direct route. Use this root module if you already manage application releases with Terraform. |
 
-The complete module call below is from [`examples/standalone/main.tf`](examples/standalone/main.tf). It selects Enterprise. For OSS, delete only the `image` block; the module then uses the OSS image. The repository example uses `source = "../.."` for local testing. The block below uses the Registry source for use after publication.
+## Usage
+
+For an existing Kubernetes cluster, this example installs standalone OSS with local storage. It expects a default StorageClass and an existing `parseable-env-secret` in the `parseable` namespace with `username` and `password` keys. Use the desired cluster as your active kubeconfig context, then point both providers at that kubeconfig:
 
 ```hcl
+provider "kubernetes" {
+  config_path = "~/.kube/config"
+}
+
+provider "helm" {
+  kubernetes = {
+    config_path = "~/.kube/config"
+  }
+}
+
 module "parseable" {
   source  = "parseablehq/parseable/kubernetes"
   version = "~> 0.1.0"
 
-  # Helm release and Kubernetes namespace
-  namespace     = "parseable"
-  release_name  = "parseable"
-  chart_version = "3.2.8"
+  create_namespace = false # The existing Secret already lives in this namespace.
+  deployment_mode  = "standalone"
+  store_type       = "local-store"
+  parseable_env    = { secretName = "parseable-env-secret" }
 
-  # Single pod with local storage
-  deployment_mode = "standalone"
-  store_type      = "local-store"
-
-  # Enterprise image; omit this block to use the OSS image
-  image = {
-    enterprise = true
-    image      = "quay.io/parseablehq/parseable-enterprise"
-    tag        = "latest"
-  }
-
-  # Admin credentials; use secretName here to reference an existing Secret
-  parseable_env = {
-    username = var.parseable_username
-    password = var.parseable_password
-  }
-
-  # CPU and memory for the Parseable pod
-  resources = {
-    standalone = {
-      requests = { cpu = "250m", memory = "250Mi" }
-      limits   = { cpu = "500m", memory = "1Gi" }
-    }
-  }
-
-  # Data and staging volumes; set the StorageClass in terraform.tfvars
   persistence = {
     standalone = {
-      data = {
-        enabled      = true
-        storageClass = var.storage_class
-        size         = "10Gi"
-      }
-      staging = {
-        enabled      = true
-        storageClass = var.storage_class
-        size         = "10Gi"
-      }
+      data    = { enabled = true, size = "10Gi" }
+      staging = { enabled = true, size = "5Gi" }
     }
   }
-
-  # Optional: put other chart settings in values.yaml beside this file
-  # extra_values = [file("${path.module}/values.yaml")]
 }
 ```
 
-The example's [`versions.tf`](examples/standalone/versions.tf) configures the Helm and Kubernetes providers, and [`variables.tf`](examples/standalone/variables.tf) declares the inputs used above. From the repository root:
+To create a new cloud cluster, object store, and Parseable together, start with the AWS, Azure, or Google Cloud guide above. The [AWS](modules/aws-infrastructure/README.md), [Azure](modules/azure-infrastructure/README.md), and [Google Cloud](modules/gcp-infrastructure/README.md) infrastructure modules create cloud resources; this root module installs Parseable afterward.
 
-```bash
-cp examples/standalone/terraform.tfvars.example examples/standalone/terraform.tfvars
-```
+## How a cloud example works
 
-Set these values in `examples/standalone/terraform.tfvars`:
+Each cloud example has two folders. Run them in order:
 
-```hcl
-parseable_username = "admin"
-parseable_password = "REPLACE_WITH_A_STRONG_PASSWORD"
-storage_class      = "REPLACE_WITH_YOUR_STORAGE_CLASS"
+1. **`infra/` creates the cloud resources.** It sets up a Kubernetes cluster and workers, the network they need, and an object store for Parseable data.
+2. **`app/` installs Parseable.** It reads the cluster and storage details from the infra Terraform state, connects to the new cluster, and calls the root module. The root module creates the Kubernetes resources and installs the Parseable. The cloud examples also enable Traefik with one public load balancer for the UI and ingestion.
 
-# kube_context = "my-cluster" # Optional; otherwise uses the current context.
-```
+This is two Terraform configurations and two applies. The sample uses local state; each cloud guide explains how to use a remote state backend. The object store for **Parseable data** is separate from any bucket or container you use for **Terraform state**.
 
-Then run:
+| Cloud | What `infra/` creates | What `app/` installs |
+| --- | --- | --- |
+| [AWS](examples/aws/README.md) | VPC, EKS, worker groups, EBS CSI, private S3 bucket, and IAM access to the bucket | Enterprise distributed Parseable, Kubernetes Secrets and volumes, and Traefik |
+| [Azure](examples/azure/README.md) | Virtual network, AKS, node pools, and private Blob storage | Enterprise distributed Parseable, Kubernetes Secret and volumes, and Traefik |
+| [Google Cloud](examples/gcp/README.md) | VPC, GKE, node pools, private Cloud Storage bucket, and storage credentials | Enterprise distributed Parseable, Kubernetes Secrets and volumes, and Traefik |
 
-```bash
-terraform -chdir=examples/standalone init
-terraform -chdir=examples/standalone plan
-terraform -chdir=examples/standalone apply
-```
+These are small test deployments with two workers. Read the cloud guide for the exact resources, settings to fill in, commands, and cleanup order. Adjust worker capacity, replicas, storage, and public access for your workload.
 
-Run the printed port-forward command and open `http://localhost:8000`.
+**Testing only:** The examples expose Parseable through public HTTP without TLS. Credentials and ingestion traffic are not encrypted on that connection. The Parseable data buckets also have no versioning or soft delete configured, so these examples do not provide recovery from accidental object deletion or overwrite. Before production use, add HTTPS and a data backup or recovery policy that fits your retention requirements.
 
-## Kubernetes distributed example (High Availability)
+## What the root module supports
 
-Ingestor and querier run as separate pods and share an S3-compatible object store. Enterprise adds Prism for cluster coordination and the UI. You need an existing bucket and a Kubernetes StorageClass.
+The root module uses the Helm and Kubernetes Terraform providers. It supports these Parseable layouts:
 
-**HA sizing:** This runnable example starts with one ingestor, one querier, and one Prism. It demonstrates distributed mode but does not provide high availability with one replica each. For Enterprise HA, increase `replica_count`, provide enough worker nodes, and spread the pods across nodes. OSS supports a single querier, so adding ingestor replicas alone does not make the whole service highly available.
+| Layout | Pods | Storage |
+| --- | --- | --- |
+| Standalone OSS or Enterprise | One Parseable pod | Local storage or a supported object store |
+| Distributed OSS | Ingestor and querier | Object store required |
+| Distributed Enterprise | Ingestor, querier, and Prism | Object store required |
 
-The complete Enterprise module call below is from [`examples/distributed/main.tf`](examples/distributed/main.tf). The repository file uses the local module source; this block uses the Registry source for use after publication.
+The module call sets `deployment_mode`, `store_type`, and `image` (omit `image` for OSS). It also accepts `parseable_env` to create a Kubernetes Secret or use an existing one, and `persistence` for the required volumes. You can set replicas, resources, scheduling, services, and other supported chart options through module inputs; see [variables.tf](variables.tf) for the complete list. If you omit `image`, the module selects the OSS image with tag `latest` and pull policy `Always`. Other omitted settings use the chart defaults.
 
-```hcl
-module "parseable" {
-  source  = "parseablehq/parseable/kubernetes"
-  version = "~> 0.1.0"
+When you change credentials in a module-managed `parseable_env`, increase `parseable_env_revision` to update the write-only Secret and restart Parseable pods. If you use an existing Secret, update it yourself, then increase the revision to restart the pods.
 
-  # Helm release and Kubernetes namespace
-  namespace     = "parseable"
-  release_name  = "parseable"
-  chart_version = "3.2.8"
+The cloud app examples choose Enterprise distributed mode and pass their cloud storage settings to the root module. To change that deployment, edit the `module "parseable"` block in the relevant `app/main.tf` and check the [Parseable chart values](https://github.com/parseablehq/helm-charts/tree/main/charts/parseable).
 
-  # S3-compatible object store
-  deployment_mode = "distributed"
-  store_type      = "s3-store"
+## Access and state
 
-  # Enterprise image; omit this block to use the OSS image
-  image = {
-    enterprise = true
-    image      = "quay.io/parseablehq/parseable-enterprise"
-    tag        = "latest"
-  }
+Without Traefik, the module returns an in-cluster endpoint and a `kubectl port-forward` command. With `traefik = true`, it also returns public UI and, for distributed mode, ingestor endpoints. The cloud examples use one load balancer: port 8000 for the UI and port 8001 for ingestion. Public IP ranges are controlled by `traefik_allowed_cidrs`.
 
-  # Admin, cluster secret, and object store credentials
-  parseable_env = {
-    username         = var.parseable_username
-    password         = var.parseable_password
-    "cluster.secret" = var.cluster_secret
-    "s3.url"         = var.s3_url
-    "s3.access.key"  = var.s3_access_key
-    "s3.secret.key"  = var.s3_secret_key
-    "s3.region"      = var.s3_region
-    "s3.bucket"      = var.s3_bucket
-  }
-
-  # Number of pods per component
-  replica_count = {
-    ingestor = 1
-    querier  = 1
-    prism    = 1
-  }
-
-  # CPU and memory for each pod
-  resources = {
-    ingestor = {
-      requests = { cpu = "1", memory = "512Mi" }
-      limits   = { cpu = "2", memory = "2Gi" }
-    }
-    querier = {
-      requests = { cpu = "1", memory = "512Mi" }
-      limits   = { cpu = "2", memory = "2Gi" }
-    }
-    prism = {
-      requests = { cpu = "1", memory = "512Mi" }
-      limits   = { cpu = "2", memory = "2Gi" }
-    }
-  }
-
-  # Kubernetes Service type for each component
-  service_types = {
-    ingestor = "ClusterIP"
-    querier  = "ClusterIP"
-    prism    = "ClusterIP"
-  }
-
-  # Volumes for each component; set the StorageClass in terraform.tfvars
-  persistence = {
-    ingestor = {
-      staging = {
-        enabled      = true
-        size         = "5Gi"
-        storageClass = var.storage_class
-      }
-    }
-    querier = {
-      hotTier = {
-        enabled      = true
-        size         = "15Gi"
-        storageClass = var.storage_class
-      }
-    }
-    prism = {
-      persistence = {
-        enabled = false
-      }
-      cache = {
-        enabled      = true
-        size         = "5Gi"
-        storageClass = var.storage_class
-      }
-    }
-  }
-
-  # Optional: put other chart settings in values.yaml beside this file
-  # extra_values = [file("${path.module}/values.yaml")]
-}
-```
-
-For OSS, delete the `image` block, every `prism` entry in `replica_count`, `resources`, `service_types`, and `persistence`, and the `querier` hot-tier entry in `persistence`. Keep the ingestor staging volume and all `parseable_env` values, including `cluster.secret`. The module supplies the OSS image when `image` is omitted.
-
-[`versions.tf`](examples/distributed/versions.tf) configures the providers, and [`variables.tf`](examples/distributed/variables.tf) declares the inputs used above. From the repository root:
-
-```bash
-cp examples/distributed/terraform.tfvars.example examples/distributed/terraform.tfvars
-```
-
-Set these values in `examples/distributed/terraform.tfvars`:
-
-```hcl
-parseable_username = "admin"
-parseable_password = "REPLACE_WITH_A_STRONG_PASSWORD"
-cluster_secret     = "REPLACE_WITH_A_STABLE_CLUSTER_SECRET"
-
-s3_url        = "REPLACE_WITH_S3_URL"
-s3_bucket     = "REPLACE_WITH_EXISTING_BUCKET"
-s3_region     = "REPLACE_WITH_REGION"
-s3_access_key = "REPLACE_WITH_ACCESS_KEY"
-s3_secret_key = "REPLACE_WITH_SECRET_KEY"
-storage_class = "REPLACE_WITH_YOUR_STORAGE_CLASS"
-
-# kube_context = "my-cluster" # Optional; otherwise uses the current context.
-```
-
-Generate `cluster_secret` once with `openssl rand -hex 8` and keep it stable across updates. Then run:
-
-```bash
-terraform -chdir=examples/distributed init
-terraform -chdir=examples/distributed plan
-terraform -chdir=examples/distributed apply
-```
-
-Run the printed port-forward command to open Parseable at `http://localhost:8000`.
-
-## Configuration
-
-| Input | Use |
-| --- | --- |
-| `deployment_mode`, `store_type` | Choose standalone or distributed, and `local-store`, `s3-store`, `gcs-store`, or `blob-store`. Distributed requires an object store. |
-| `parseable_env` | Required. Supply `username` and `password` to create a Secret, or only `secretName` to use an existing Secret. The default name for a created Secret is `parseable-env-secret`. |
-| `persistence` | Required. Use `standalone` for standalone mode, or `ingestor`, `querier`, and Enterprise `prism` for distributed mode. |
-| `image` | Omit for OSS and tag `latest`; set `enterprise = true` for Enterprise. You can override the image repository, tag, and pull policy. |
-| `chart_version` | Omit for the latest chart on a new install, or pin version 3.2.8 or later. |
-| `namespace`, `release_name`, `create_namespace` | Set the namespace and release name; namespace creation is enabled by default. |
-| `replica_count`, `resources`, `affinity`, `service_types` | Optional workload settings by component. |
-| `extra_values` | Additional Helm YAML values, applied after the module's values. |
-
-The distributed example passes admin credentials, `cluster.secret`, and the S3 URL, bucket, region, and access keys in `parseable_env`. An existing Secret must contain the keys needed by the selected store.
-
-To change a Secret created by this module, update `parseable_env` and increase `parseable_env_revision`. If the revision was omitted at install time, use `2` for the first change. For an existing Secret, update it yourself before increasing the revision to restart pods.
-
-For chart settings beyond the module inputs, pass a values file:
-
-```hcl
-extra_values = [file("${path.module}/parseable-values.yaml")]
-```
-
-Keep credentials out of `extra_values`, because Helm values are stored in Terraform state. See the [chart values](https://github.com/parseablehq/helm-charts/blob/main/charts/parseable/values.yaml) for supported settings.
-
-## Outputs
-
-The module returns `release_name`, `namespace`, `http_endpoint`, `port_forward_command`, `status`, and `env_secret_name`. From the repository root, run `terraform -chdir=examples/standalone output` after applying the standalone example, or use `examples/distributed` for the distributed example. The `http_endpoint` is in-cluster.
+Terraform state can contain sensitive values. Protect both `infra/` and `app/` state, especially in the Azure and Google Cloud examples, which pass storage credentials between them. See each cloud guide for remote state setup. Destroy `app/` before `infra/` so the cluster is still available while Parseable is removed.
 
 ## Contributing
 

@@ -1,0 +1,42 @@
+region             = "ap-south-1"
+name               = "parseable-eks"
+kubernetes_version = "1.35" # Choose a version supported in your region.
+s3_bucket_name     = "REPLACE_WITH_GLOBALLY_UNIQUE_BUCKET_NAME"
+
+# Choose available zones in your AWS account and one subnet CIDR per zone.
+availability_zones = ["ap-south-1a", "ap-south-1b"]
+network = {
+  vpc_cidr           = "10.44.0.0/16"
+  public_subnets     = ["10.44.1.0/24", "10.44.2.0/24"]
+  private_subnets    = ["10.44.11.0/24", "10.44.12.0/24"]
+  single_nat_gateway = true
+}
+
+# One worker for ingestor; another for querier, Prism, and system pods.
+node_groups = {
+  ingestor = {
+    instance_types = ["t3.large"]
+    min_size       = 1
+    max_size       = 1
+    desired_size   = 1
+    disk_size      = 50 # GiB per worker node
+    labels         = { role = "ingestor" }
+  }
+  query = {
+    instance_types = ["t3.large"]
+    min_size       = 1
+    max_size       = 1
+    desired_size   = 1
+    disk_size      = 50 # GiB per worker node
+    labels         = { role = "query" }
+  }
+}
+
+node_ami_type                  = "AL2023_x86_64_STANDARD"
+# Get your public IP with: curl https://checkip.amazonaws.com
+cluster_endpoint_public_access_cidrs = ["REPLACE_WITH_YOUR_PUBLIC_IP/32"]
+
+tags = {
+  Project   = "parseable"
+  ManagedBy = "terraform"
+}

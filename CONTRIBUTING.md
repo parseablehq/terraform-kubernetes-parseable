@@ -26,8 +26,8 @@ tflint
 For each example you change, initialize and validate that directory too. For example:
 
 ```bash
-terraform -chdir=examples/standalone init -backend=false
-terraform -chdir=examples/standalone validate
+terraform -chdir=examples/aws/app init -backend=false
+terraform -chdir=examples/aws/app validate
 ```
 
-The examples are in `examples/standalone` and `examples/distributed`. Validation and the mocked module tests do not create Kubernetes resources. GitHub Actions runs format, validation, tests, and TFLint for pull requests to `main`, pushes to `main`, and version tags. Trivy scans the Terraform configuration; high and critical findings fail the security job.
+The examples are in `examples/aws`, `examples/azure`, and `examples/gcp`. GitHub Actions runs format, validation, tests, and TFLint for pull requests to `main`, pushes to `main`, and version tags. Trivy scans the Terraform configuration; high and critical findings fail the security job.

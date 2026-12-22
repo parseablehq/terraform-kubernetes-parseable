@@ -1,0 +1,11 @@
+parseable_username = "admin"
+parseable_password = "REPLACE_WITH_A_STRONG_PASSWORD"
+
+# Generate once with: openssl rand -hex 8
+cluster_secret = "REPLACE_WITH_A_STABLE_CLUSTER_SECRET"
+
+# Find your public IP with: curl https://checkip.amazonaws.com
+traefik_allowed_cidrs = ["REPLACE_WITH_YOUR_PUBLIC_IP/32"]
+
+# Increase when changing Parseable credentials after the first apply.
+# parseable_env_revision = 2

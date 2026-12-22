@@ -11,19 +11,3 @@ resource "kubernetes_secret_v1" "env" {
 
   depends_on = [kubernetes_namespace_v1.parseable]
 }
-
-resource "kubernetes_secret_v1" "license" {
-  count = local.license_path != null ? 1 : 0
-
-  metadata {
-    name      = local.license_name
-    namespace = var.namespace
-  }
-
-  data_wo = {
-    (local.license_data_key) = file(local.license_path)
-  }
-  data_wo_revision = var.license_revision
-
-  depends_on = [kubernetes_namespace_v1.parseable]
-}

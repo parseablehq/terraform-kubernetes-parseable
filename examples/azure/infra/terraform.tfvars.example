@@ -1,0 +1,21 @@
+subscription_id      = "REPLACE_WITH_AZURE_SUBSCRIPTION_ID"
+location             = "centralindia"
+name                 = "parseable-aks"
+storage_account_name = "REPLACEWITHUNIQUEACCOUNT"
+container_name       = "parseable"
+
+# Use the public IP from: curl https://checkip.amazonaws.com
+api_server_authorized_ip_ranges = ["REPLACE_WITH_YOUR_PUBLIC_IP/32"]
+
+network = {
+  vnet_cidr   = "10.44.0.0/16"
+  subnet_cidr = "10.44.1.0/24"
+}
+
+# One system/query worker and one ingestor worker. Disk size is GiB per node.
+node_groups = {
+  query    = { vm_size = "Standard_D2s_v5", count = 1, disk_size = 50 }
+  ingestor = { vm_size = "Standard_D2s_v5", count = 1, disk_size = 50 }
+}
+
+tags = { Project = "parseable", ManagedBy = "terraform" }

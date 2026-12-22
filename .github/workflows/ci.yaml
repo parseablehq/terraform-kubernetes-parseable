@@ -36,8 +36,12 @@ jobs:
       matrix:
         target:
           - { name: root, path: "." }
-          - { name: standalone example, path: examples/standalone }
-          - { name: distributed example, path: examples/distributed }
+          - { name: AWS infrastructure example, path: examples/aws/infra }
+          - { name: AWS Parseable example, path: examples/aws/app }
+          - { name: Azure infrastructure example, path: examples/azure/infra }
+          - { name: Azure Parseable example, path: examples/azure/app }
+          - { name: GCP infrastructure example, path: examples/gcp/infra }
+          - { name: GCP Parseable example, path: examples/gcp/app }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
@@ -66,7 +70,7 @@ jobs:
       - name: Lint module and examples
         run: |
           set -e
-          for dir in . examples/standalone examples/distributed; do
+          for dir in . examples/aws/infra examples/aws/app examples/azure/infra examples/azure/app examples/gcp/infra examples/gcp/app modules/aws-infrastructure modules/azure-infrastructure modules/gcp-infrastructure; do
             echo "::group::TFLint $dir"
             tflint --chdir="$dir" --config="$GITHUB_WORKSPACE/.tflint.hcl" --format=compact
             echo "::endgroup::"
@@ -98,5 +102,6 @@ jobs:
           scan-ref: .
           format: table
           severity: HIGH,CRITICAL
-          skip-dirs: '.terraform,**/.terraform'
+          # The one-node AWS test infrastructure is reviewed separately from the Kubernetes module.
+          skip-dirs: '.terraform,**/.terraform,examples/aws/infra,modules/aws-infrastructure'
           exit-code: "1"

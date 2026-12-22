@@ -1,0 +1,23 @@
+project_id  = "REPLACE_WITH_GCP_PROJECT_ID"
+region      = "asia-south1"
+zone        = "asia-south1-a"
+name        = "parseable-gke"
+bucket_name = "REPLACE_WITH_GLOBALLY_UNIQUE_BUCKET_NAME"
+
+# Use the public IP from: curl https://checkip.amazonaws.com
+master_authorized_cidrs = ["REPLACE_WITH_YOUR_PUBLIC_IP/32"]
+
+network = {
+  nodes_cidr    = "10.44.0.0/20"
+  pods_cidr     = "10.48.0.0/16"
+  services_cidr = "10.49.0.0/20"
+  master_cidr   = "10.50.0.0/28"
+}
+
+# One worker per pool. Disk size is GiB per node.
+node_groups = {
+  ingestor = { machine_type = "e2-standard-2", count = 1, disk_size = 50 }
+  query    = { machine_type = "e2-standard-2", count = 1, disk_size = 50 }
+}
+
+labels = { project = "parseable", managed_by = "terraform" }
